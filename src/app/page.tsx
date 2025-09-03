@@ -1,103 +1,151 @@
-import Image from "next/image";
+"use client"
+
+import { useEffect, useState } from "react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
+import Add from '@/app/add/page';
+import Completed from '@/app/completed/page';
+import { Trash2 } from "lucide-react";
+import { Task } from "@/types/tasks";
+
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [tasks, setTasks] = useState<Task[]>([])
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  type AddProps = {
+    addTask: (task: Task) => void;
+  };
+
+  useEffect(() => {
+    getTasks();
+    // sortPriority(tasks);
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }, [tasks]);
+
+  function getFromLocalStorage() {
+    return localStorage.getItem('tasks');
+  }
+
+  function sortPriority(tasks: Task[]) {
+    const sortedTasks = [...tasks].sort((a, b) => {
+      return a.name.localeCompare(b.name);
+    })
+    .sort((a, b) => {
+      return Number(b.priority) - Number(a.priority);
+    });
+    setTasks(sortedTasks);
+  }
+
+  function getTasks() {
+    const data = getFromLocalStorage()
+    const tasks = JSON.parse(data || '[]')
+
+    sortPriority(tasks)
+
+    if(data !== null) {
+      setTasks(tasks)
+    }
+  }
+
+  function addTask(task: Task) {
+    
+    if (!task.name) return;
+
+    const allTasks = []
+    const data = getFromLocalStorage()
+    const newTask = JSON.stringify(task)
+
+    if (data !== null) {
+      let parseTasks = JSON.parse(data)
+
+      if (task.name === parseTasks.find((pt: Task) => pt.name === task.name)?.name) {
+        return;
+      }
+
+      task.id = parseTasks.length + 1
+      allTasks.push(...parseTasks, task)
+      localStorage.setItem('tasks', JSON.stringify(allTasks))
+    } else {
+      allTasks.push(task)
+      localStorage.setItem('tasks', JSON.stringify(allTasks))
+    }
+    setTasks(allTasks)
+    sortPriority(allTasks)
+  }
+
+  function updateTask(id: number, checked: boolean) {
+    const data = getFromLocalStorage()
+
+    if(data !== null) {
+      const parseTasks = JSON.parse(data)
+      parseTasks.map((task: Task) => {
+        if(task.id === id) {
+          task.completed = Boolean(checked)
+        }
+      })
+      localStorage.setItem('tasks', JSON.stringify(parseTasks))
+      setTasks(parseTasks) 
+    }
+  }
+
+  function deleteTask(id: number) {
+    const data = getFromLocalStorage()
+
+    if(data !== null) {
+      let parseTasks = JSON.parse(data)
+      parseTasks = parseTasks.map((task: Task) => task).filter((task: Task) => task.id !== id)
+      localStorage.setItem('tasks', JSON.stringify(parseTasks))
+      setTasks(parseTasks) 
+    }
+  }
+
+  return (
+      <>
+        <div className="sm:w-full md:w-1/3 p-10 mt-18">
+          <Add addTask={addTask}/>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        <div className="sm:w-full md:flex-1 p-10">
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-center sm:text-left">
+            Todo List
+          </h1>
+          <h3 className="text-md pt-3 font-bold text-gray-400">Total tasks: {tasks.length}</h3>
+          <div className="flex gap-6 mt-8">
+            <div className="flex flex-col gap-3">
+              { tasks.length > 0 ? tasks.map((task) => (
+                <div key={task.id} className="flex items-center gap-1">
+                  <Checkbox
+                    id={task.id?.toString()}
+                    className="hover:cursor-pointer"
+                    checked={task.completed}
+                    onCheckedChange={(checked) =>
+                      updateTask(task.id!, Boolean(checked))
+                  }/>
+                  <Label
+                    data-testid={`task-label-${task.id}`}
+                    htmlFor={task.id?.toString()}
+                    className={`${task.completed ? 'line-through' : ''}
+                    ${task.priority ? 'text-red-500' : ''} hover:cursor-pointer mr-4`}>
+                      {task.name}
+                  </Label>
+                  <div className="ml-auto">
+                    <Button
+                      aria-label="Trash"
+                      variant="destructive"
+                      className="h-6 w-6 hover:cursor-pointer"
+                      onClick={()=>
+                      deleteTask(task.id!)}><Trash2/></Button
+                    >
+                  </div>
+                </div>
+              )) : <p>No tasks added yet</p> }
+            </div>
+          </div>
+        </div>
+        <Completed tasks={tasks} />
+      </>
   );
 }

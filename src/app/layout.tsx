@@ -27,7 +27,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <main className="flex gap-[32px] flex-col md:flex-row">
+          {children}
+        </main>
       </body>
     </html>
   );
